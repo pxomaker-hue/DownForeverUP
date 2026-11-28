@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"unsafe"
 
 	"github.com/buildthehomelab/wow-everlake-launcher/internal/casc"
 	"github.com/buildthehomelab/wow-everlake-launcher/internal/localize"
@@ -60,6 +61,7 @@ var (
 	textBuildLabel              = localize.Text{"&Build du jeu", "Game &build", "&Compilación del juego", "Spiel&build"}
 	textNoInstallableBuild      = localize.Text{"Aucun build installable. Vérifiez le catalogue builds.json.", "No installable builds. Check the builds.json catalogue.", "No hay compilaciones instalables. Revisa el catálogo builds.json.", "Keine installierbaren Builds. Prüfe den Katalog builds.json."}
 	textEditionBuildUnavailable = localize.Text{"Ce build est indisponible sur le CDN Blizzard.", "This build is unavailable on Blizzard’s CDN.", "Esta compilación no está disponible en la CDN de Blizzard.", "Dieser Build ist im Blizzard-CDN nicht verfügbar."}
+	textAutomaticGameLanguage   = localize.Text{"Auto (%s)", "Auto (%s)", "Auto (%s)", "Autom. (%s)"}
 	textGameLanguage            = localize.Text{"Langue du &jeu", "&Game language", "&Idioma del juego", "Spiel&sprache"}
 	textInterfaceLanguage       = localize.Text{"Interface", "Interface", "Interfaz", "Oberfläche"}
 	textDestination             = localize.Text{"&Dossier de destination", "&Destination folder", "Carpeta de &destino", "&Zielordner"}
@@ -100,7 +102,7 @@ var (
 	textSuccessBadge      = localize.Text{"TADAM !", "TA-DA!", "¡TACHÁN!", "TADAA!"}
 	textErrorBadge        = localize.Text{"OUPS !", "OOPS!", "¡UPS!", "HOPPLA!"}
 	textStoppedBadge      = localize.Text{"STOP !", "STOP!", "¡ALTO!", "STOPP!"}
-	textSaveLanguage      = localize.Text{"Impossible de mémoriser la langue de l’interface : %v", "Could not save the interface language: %v", "No se pudo guardar el idioma de la interfaz: %v", "Die Oberflächensprache konnte nicht gespeichert werden: %v"}
+	textSaveLanguage      = localize.Text{"Impossible de mémoriser les langues : %v", "Could not save the language settings: %v", "No se pudo guardar la configuración de idiomas: %v", "Die Spracheinstellungen konnten nicht gespeichert werden: %v"}
 	textRegisterClass     = localize.Text{"Création de la classe Win32 : %w", "Could not register the Win32 window class: %w", "No se pudo registrar la clase de ventana Win32: %w", "Win32-Fensterklasse konnte nicht registriert werden: %w"}
 	textCreateWindow      = localize.Text{"Création de la fenêtre : %w", "Could not create the window: %w", "No se pudo crear la ventana: %w", "Fenster konnte nicht erstellt werden: %w"}
 	textRefreshWindow     = localize.Text{"Actualisation de la fenêtre : %w", "Could not start the window refresh timer: %w", "No se pudo iniciar la actualización de la ventana: %w", "Timer zur Fensteraktualisierung konnte nicht gestartet werden: %w"}
@@ -110,24 +112,69 @@ var (
 )
 
 type preferences struct {
-	Language string `json:"interface_language"`
+	Language   string `json:"interface_language"`
+	GameLocale string `json:"game_locale,omitempty"`
 }
 
-func loadPreferences() (string, localize.Language) {
+func loadPreferences() (string, localize.Language, string) {
 	config, err := os.UserConfigDir()
 	if err != nil {
-		return "", localize.French
+		return "", localize.French, ""
 	}
 	path := filepath.Join(config, "WoWDLauncher", "settings.json")
 	var settings preferences
 	if data, err := os.ReadFile(path); err == nil {
 		_ = json.Unmarshal(data, &settings)
 	}
-	return path, localize.Parse(settings.Language)
+	return path, localize.Parse(settings.Language), settings.GameLocale
+}
+
+func gameLanguageIndex(locale string) int {
+	for i, language := range gameLanguages {
+		if locale == language.locale {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+func gameLocaleForIndex(index int) string {
+	if index > 0 && index <= len(gameLanguages) {
+		return gameLanguages[index-1].locale
+	}
+	return ""
+}
+
+func (ui *window) gameLocale() string {
+	if locale := gameLocaleForIndex(send(ui.language, cbGetCurSel, 0, 0)); locale != "" {
+		return locale
+	}
+	return gameLanguages[ui.lang].locale
+}
+
+func (ui *window) fillGameLanguages(selection int) bool {
+	send(ui.language, cbResetContent, 0, 0)
+	for index := 0; index <= len(gameLanguages); index++ {
+		text := ui.comboCaption(idLanguage, index)
+		if item, _, _ := sendMessage.Call(ui.language, cbAddString, 0, uintptr(unsafe.Pointer(utf16(text)))); int(item) < 0 {
+			return false
+		}
+	}
+	return send(ui.language, cbSetCurSel, uintptr(max(0, selection)), 0) >= 0
 }
 
 func (ui *window) applyLanguage(language localize.Language) {
-	ui.lang = language
+	if ui.lang != language {
+		previousLocale := ui.gameLocale()
+		selection := send(ui.language, cbGetCurSel, 0, 0)
+		ui.lang = language
+		if !ui.fillGameLanguages(selection) {
+			ui.showError(ui.lang.Error(textInitLists))
+		}
+		if ui.gameLocale() != previousLocale {
+			ui.resetResult()
+		}
+	}
 	ui.localizeEditions()
 	for _, entry := range []struct {
 		control uintptr
@@ -145,11 +192,14 @@ func (ui *window) applyLanguage(language localize.Language) {
 	ui.updateNote()
 }
 
-func (ui *window) saveLanguage() {
+func (ui *window) saveLanguages() {
 	if ui.settingsPath == "" {
 		return
 	}
-	data, err := json.Marshal(preferences{Language: ui.lang.Code()})
+	data, err := json.Marshal(preferences{
+		Language:   ui.lang.Code(),
+		GameLocale: gameLocaleForIndex(send(ui.language, cbGetCurSel, 0, 0)),
+	})
 	if err == nil {
 		err = casc.WriteFile(ui.settingsPath, append(data, '\n'), 0600)
 	}

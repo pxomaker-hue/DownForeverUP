@@ -41,13 +41,13 @@ const minWindowWidth, minWindowHeight = 776, 742
 
 const appName = "DownForeverUP!"
 
-var gameLanguages = [...]struct {
+var gameLanguages = [localize.Count]struct {
 	label, locale string
 }{
-	{"Français (frFR)", "frFR"},
-	{"English (enUS)", "enUS"},
-	{"Español (esES)", "esES"},
-	{"Deutsch (deDE)", "deDE"},
+	localize.French:  {"Français (frFR)", "frFR"},
+	localize.English: {"English (enUS)", "enUS"},
+	localize.Spanish: {"Español (esES)", "esES"},
+	localize.German:  {"Deutsch (deDE)", "deDE"},
 }
 
 type window struct {
@@ -110,13 +110,13 @@ var activeWindow *window
 func init() { runtime.LockOSThread() }
 
 func main() {
-	settingsPath, language := loadPreferences()
+	settingsPath, language, gameLocale := loadPreferences()
 	exe, err := os.Executable()
 	if err == nil {
 		var builds []wowd.Build
 		builds, err = wowd.ReadBuilds(filepath.Join(filepath.Dir(exe), "builds.json"), language)
 		if err == nil {
-			err = runWindow(builds, settingsPath, language)
+			err = runWindow(builds, settingsPath, language, gameLocale)
 		}
 	}
 	if err != nil {
@@ -124,7 +124,7 @@ func main() {
 	}
 }
 
-func runWindow(builds []wowd.Build, settingsPath string, language localize.Language) error {
+func runWindow(builds []wowd.Build, settingsPath string, language localize.Language, gameLocale string) error {
 	ui := &window{catalog: builds, editionBuilds: make(map[wowd.Edition][]wowd.Build), scale: 96,
 		lang: language, settingsPath: settingsPath, statusText: textPrompt}
 	activeWindow = ui
@@ -169,7 +169,7 @@ func runWindow(builds []wowd.Build, settingsPath string, language localize.Langu
 	}
 	ui.handle = handle
 	ui.tintCaption(handle)
-	if err := ui.createControls(); err != nil {
+	if err := ui.createControls(gameLanguageIndex(gameLocale)); err != nil {
 		destroyWindow.Call(handle)
 		return err
 	}
@@ -198,7 +198,7 @@ func (ui *window) control(parent uintptr, class, label string, id, style, exStyl
 	return h
 }
 
-func (ui *window) createControls() error {
+func (ui *window) createControls(gameLanguage int) error {
 	label := func(text string, font uintptr) uintptr { return ui.control(ui.handle, "STATIC", text, 0, 0, 0, font) }
 	edit := func(id, style, font uintptr) uintptr {
 		var edge uintptr
@@ -256,13 +256,11 @@ func (ui *window) createControls() error {
 			return ui.lang.Error(textCreateControl)
 		}
 	}
-	for _, lang := range gameLanguages {
-		sendMessage.Call(ui.language, cbAddString, 0, uintptr(unsafe.Pointer(utf16(lang.label))))
-	}
+
 	for lang := localize.French; lang < localize.Count; lang++ {
 		sendMessage.Call(ui.interfaceMenu, cbAddString, 0, uintptr(unsafe.Pointer(utf16(lang.Name()))))
 	}
-	if !ui.initEditions() || send(ui.language, cbSetCurSel, 0, 0) < 0 ||
+	if !ui.initEditions() || !ui.fillGameLanguages(gameLanguage) ||
 		send(ui.interfaceMenu, cbSetCurSel, uintptr(ui.lang), 0) < 0 {
 		return ui.lang.Error(textInitLists)
 	}
@@ -363,7 +361,7 @@ func (ui *window) layout() {
 	place(ui.buildLabel, inset, y, buildWidth, 21)
 	place(ui.build, inset, y+24, buildWidth, 235)
 	place(ui.languageLabel, right-languageWidth, y, languageWidth, 21)
-	place(ui.language, right-languageWidth, y+24, languageWidth, 128)
+	place(ui.language, right-languageWidth, y+24, languageWidth, 195)
 	y += buildRow
 	// Reserve the same two-line note area as Forever, even when a build has no note.
 	const noteHeight = 38
@@ -524,6 +522,9 @@ func (ui *window) command(id, code uint16) {
 		}
 	case idBuild, idLanguage:
 		if code == cbnSelChange {
+			if id == idLanguage {
+				ui.saveLanguages()
+			}
 			ui.resetResult()
 			ui.updateNote()
 			ui.updateForm()
@@ -533,7 +534,7 @@ func (ui *window) command(id, code uint16) {
 			selection := send(ui.interfaceMenu, cbGetCurSel, 0, 0)
 			if selection >= 0 && selection < int(localize.Count) {
 				ui.applyLanguage(localize.Language(selection))
-				ui.saveLanguage()
+				ui.saveLanguages()
 			}
 		}
 	case idDestination:
@@ -576,12 +577,12 @@ func (ui *window) command(id, code uint16) {
 }
 
 func (ui *window) choice() (wowd.Build, string) {
-	lang := max(0, send(ui.language, cbGetCurSel, 0, 0))
+	locale := ui.gameLocale()
 	index := send(ui.build, cbGetCurSel, 0, 0)
 	if index < 0 || index >= len(ui.builds) {
-		return wowd.Build{}, gameLanguages[lang].locale
+		return wowd.Build{}, locale
 	}
-	return ui.builds[index], gameLanguages[lang].locale
+	return ui.builds[index], locale
 }
 
 func (ui *window) updateNote() {

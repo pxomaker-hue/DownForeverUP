@@ -20,7 +20,9 @@ Pour consulter ou exporter les textes de licence, ouvre **Aide → Licences**.
 ## Installer un build
 
 Le menu **Interface**, en bas à droite, propose le français, l’anglais, l’espagnol et l’allemand. Le choix
-est mémorisé dans `%APPDATA%\WoWDLauncher\settings.json`. La langue du jeu se règle séparément.
+et le réglage de la langue du jeu sont mémorisés dans `%APPDATA%\WoWDLauncher\settings.json`.
+Par défaut, **Auto** suit la langue de l’interface et affiche le code utilisé pour le jeu.
+Tu peux choisir une autre langue et revenir à **Auto** à tout moment.
 
 Les onglets en haut filtrent le [catalogue intégré](internal/wowd/builds.json) par édition.
 Chaque onglet reprend la couleur de son édition. L’onglet actif se raccorde au bord du panneau.
@@ -43,7 +45,7 @@ Lorsque les données manquent pour le build choisi, l’indication « autre buil
 basé sur la plus grande taille connue pour cette langue dans la même édition.
 Les clients d’origine au format MPQ restent hors du périmètre du moteur CASC.
 
-1. Sélectionne l’édition, le build et la langue du jeu (français par défaut, anglais américain, espagnol d’Espagne ou allemand).
+1. Sélectionne l’édition et le build. Vérifie la langue du jeu (français, anglais américain, espagnol d’Espagne ou allemand).
    **Parcourir…** choisit
    un dossier parent et propose un nouveau sous-dossier nommé d’après le build et la langue. Tu peux modifier ce
    chemin. Pour réutiliser des données, indique la racine de l’ancien client, contenant `.build.info` et `Data`.

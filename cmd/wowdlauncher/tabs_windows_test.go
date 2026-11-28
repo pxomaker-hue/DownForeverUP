@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"os"
 	"path/filepath"
 	"runtime"
 	"syscall"
@@ -222,7 +223,7 @@ func TestDiskEstimateFollowsGameLanguage(t *testing.T) {
 		DiskBytes:   map[string]uint64{"deDE": 12_000_000_000},
 	}})
 	for i, want := range []string{"≈ 10 Go sur disque", "≈ 11 Go sur disque", "Taille inconnue", "≈ 12 Go · autre build"} {
-		send(ui.language, cbSetCurSel, uintptr(i), 0)
+		send(ui.language, cbSetCurSel, uintptr(i+1), 0)
 		ui.command(idLanguage, cbnSelChange)
 		if got := textOf(ui.diskEstimate); got != want {
 			t.Errorf("game language %s: got %q, want %q", gameLanguages[i].locale, got, want)
@@ -232,6 +233,72 @@ func TestDiskEstimateFollowsGameLanguage(t *testing.T) {
 	ui.command(idBuild, cbnSelChange)
 	if got := textOf(ui.diskEstimate); got != "≈ 12 Go sur disque" {
 		t.Errorf("after switching build: got %q", got)
+	}
+}
+
+func TestAutomaticGameLanguageAndManualPreference(t *testing.T) {
+	appData := t.TempDir()
+	t.Setenv("APPDATA", appData)
+	path := filepath.Join(appData, "WoWDLauncher", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Previous releases stored only the interface language.
+	if err := os.WriteFile(path, []byte("{\"interface_language\":\"en\"}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	settingsPath, interfaceLanguage, saved := loadPreferences()
+	if settingsPath != path || interfaceLanguage != localize.English || saved != "" || gameLanguageIndex(saved) != 0 {
+		t.Fatalf("unexpected legacy settings: %q %v %q", settingsPath, interfaceLanguage, saved)
+	}
+
+	ui := newEditionTestWindow(t, []wowd.Build{{
+		Version: "1.60.1.1", BuildID: 1,
+		BuildConfig: "8a430e4169d433be7df0543ee37eb6b2",
+		CDNConfig:   "c9062a97d894e3a72b1fcc846bdf7eb3",
+		DiskBytes:   map[string]uint64{"frFR": 9_800_000_000, "enUS": 11_000_000_000},
+	}})
+	ui.settingsPath = path
+	selectInterface := func(language localize.Language) {
+		send(ui.interfaceMenu, cbSetCurSel, uintptr(language), 0)
+		ui.command(idInterfaceLanguage, cbnSelChange)
+	}
+	assertGame := func(wantLocale, wantCaption string) {
+		t.Helper()
+		if _, locale := ui.choice(); locale != wantLocale {
+			t.Errorf("game locale = %q, want %q", locale, wantLocale)
+		}
+		if caption := textOf(ui.language); caption != wantCaption {
+			t.Errorf("game selector = %q, want %q", caption, wantCaption)
+		}
+	}
+	assertGame("frFR", "Auto (frFR)")
+	selectInterface(interfaceLanguage)
+	assertGame("enUS", "Auto (enUS)")
+	if caption := textOf(ui.diskEstimate); caption != "≈ 11 GB on disk" {
+		t.Errorf("English estimate = %q", caption)
+	}
+	selectInterface(localize.Spanish)
+	assertGame("esES", "Auto (esES)")
+	selectInterface(localize.German)
+	assertGame("deDE", "Autom. (deDE)")
+
+	send(ui.language, cbSetCurSel, uintptr(gameLanguageIndex("enUS")), 0)
+	ui.command(idLanguage, cbnSelChange)
+	selectInterface(localize.French)
+	assertGame("enUS", "English (enUS)")
+	if _, uiLang, game := loadPreferences(); uiLang != localize.French || game != "enUS" {
+		t.Errorf("saved preferences = %v %q", uiLang, game)
+	}
+
+	send(ui.language, cbSetCurSel, 0, 0)
+	ui.command(idLanguage, cbnSelChange)
+	assertGame("frFR", "Auto (frFR)")
+	if _, _, game := loadPreferences(); game != "" {
+		t.Errorf("automatic mode retained a manual setting: %q", game)
+	}
+	if gameLanguageIndex("xxXX") != 0 {
+		t.Fatal("an unknown locale must fall back to automatic")
 	}
 }
 
@@ -279,7 +346,7 @@ func newEditionTestWindow(t *testing.T, builds []wowd.Build) *window {
 	}
 	ui.handle = handle
 	t.Cleanup(func() { destroyWindow.Call(ui.handle) })
-	if err := ui.createControls(); err != nil {
+	if err := ui.createControls(0); err != nil {
 		t.Fatal(err)
 	}
 	ui.layout()

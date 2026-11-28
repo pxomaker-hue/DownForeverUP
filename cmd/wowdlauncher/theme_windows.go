@@ -219,8 +219,13 @@ func (ui *window) comboCaption(id uintptr, index int) string {
 	if id == idBuild && index >= 0 && index < len(ui.builds) {
 		return ui.builds[index].Version
 	}
-	if id == idLanguage && index >= 0 && index < len(gameLanguages) {
-		return gameLanguages[index].label
+	if id == idLanguage {
+		if index == 0 {
+			return ui.lang.Format(textAutomaticGameLanguage, gameLanguages[ui.lang].locale)
+		}
+		if index > 0 && index <= len(gameLanguages) {
+			return gameLanguages[index-1].label
+		}
 	}
 	if id == idInterfaceLanguage && index >= 0 && index < int(localize.Count) {
 		return localize.Language(index).Name()
