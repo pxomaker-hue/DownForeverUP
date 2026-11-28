@@ -40,6 +40,7 @@ type Info struct {
 	LegalCopyright   string
 	InternalName     string
 	OriginalFilename string
+	SystemDPIAware   bool // true for windows that lay out once at system DPI
 }
 
 // Build makes the .syso: the icon in the given sizes (each a square image), the version information and the
@@ -213,6 +214,10 @@ func utf16z(s string) []byte {
 // manifest asks for no elevation, declares Windows 10 and 11, the per-monitor DPI awareness the window sets up
 // anyway (internal/appwindow), and the modern look for message boxes.
 func manifest(info Info) string {
+	legacyDPI, dpi := "true/pm", "PerMonitorV2, PerMonitor"
+	if info.SystemDPIAware {
+		legacyDPI, dpi = "true", "system"
+	}
 	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <description>` + xmlText(info.FileDescription) + `</description>
@@ -230,8 +235,8 @@ func manifest(info Info) string {
   </compatibility>
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
-      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
-      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2, PerMonitor</dpiAwareness>
+      <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">` + legacyDPI + `</dpiAware>
+      <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">` + dpi + `</dpiAwareness>
     </windowsSettings>
   </application>
   <dependency>

@@ -1,0 +1,230 @@
+[
+  {
+    "version": "1.60.1.71139",
+    "build_id": 71139,
+    "build_config": "7a16decda3672d84db0d34d0784fda98",
+    "cdn_config": "bc770ae1ebe031a20b2866af12988469",
+    "note": "Blizzard · 2026-11-25",
+    "disk_bytes": {
+      "frFR": 91483411800,
+      "enUS": 91501792367,
+      "esES": 91411349404,
+      "deDE": 91609624437
+    }
+  },
+  {
+    "version": "1.60.1.71091",
+    "build_id": 71091,
+    "build_config": "3cd52a7a64f9bad078020b1e95af8a00",
+    "cdn_config": "651a4e9b0149724f49856404b405355e",
+    "note": "Blizzard · 2026-11-24",
+    "disk_bytes": {
+      "frFR": 91481216534,
+      "enUS": 91499597666,
+      "esES": 91409154344,
+      "deDE": 91607430374
+    }
+  },
+  {
+    "version": "1.60.1.71037",
+    "build_id": 71037,
+    "build_config": "0acab1e6aa41b46165d2ca66853b417b",
+    "cdn_config": "bc770ae1ebe031a20b2866af12988469",
+    "note": "Blizzard · 2026-11-20",
+    "disk_bytes": {
+      "frFR": 91485015091,
+      "enUS": 91503396257,
+      "esES": 91412952891,
+      "deDE": 91611229052
+    }
+  },
+  {
+    "version": "1.60.1.70959",
+    "build_id": 70959,
+    "build_config": "ad887adcf63b8746155dd40e1930b80f",
+    "cdn_config": "4831465d4b6a7db3302338ab0f1ac231",
+    "note": "Blizzard · 2026-11-17",
+    "disk_bytes": {
+      "frFR": 91481044726,
+      "enUS": 91499427484,
+      "esES": 91408983456,
+      "deDE": 91607258602
+    }
+  },
+  {
+    "edition": "classic-era",
+    "version": "1.15.9.70576",
+    "build_id": 70576,
+    "build_config": "5604ce35a8644bdcf0e26c1daf979c15",
+    "cdn_config": "bc770ae1ebe031a20b2866af12988469",
+    "disk_bytes": {
+      "frFR": 5142749754,
+      "enUS": 5133949228,
+      "esES": 5144376408,
+      "deDE": 5147488711
+    }
+  },
+  {
+    "edition": "tbc",
+    "version": "2.5.6.70577",
+    "build_id": 70577,
+    "build_config": "68581f70e323e88b2c44c928ffce7cd8",
+    "cdn_config": "bc770ae1ebe031a20b2866af12988469",
+    "disk_bytes": {
+      "frFR": 6768011348,
+      "enUS": 6747688710,
+      "esES": 6749375841,
+      "deDE": 6769037474
+    }
+  },
+  {
+    "edition": "tbc",
+    "version": "2.5.6.68575",
+    "build_id": 68575,
+    "build_config": "7d418167a40670b76b3b2a02c7cb682f",
+    "cdn_config": "38bfbaeb7f6c2a293def5ab2873b7784",
+    "disk_bytes": {
+      "frFR": 6764225535,
+      "enUS": 6743902452,
+      "esES": 6745589989,
+      "deDE": 6765251346
+    }
+  },
+  {
+    "edition": "wrath",
+    "version": "3.4.3.54261",
+    "build_id": 54261,
+    "build_config": "c91609c69ed2ab39d44039390a1be969",
+    "cdn_config": "a838aeb3cda2e027e9c96bd9953944b3",
+    "unavailable": true
+  },
+  {
+    "edition": "cataclysm",
+    "version": "4.4.2.60895",
+    "build_id": 60895,
+    "build_config": "dae7ca8bbea21a2730c9d103a4ae9897",
+    "cdn_config": "70ff04fa50020ceef4dd281f8a9c2527",
+    "unavailable": true
+  },
+  {
+    "edition": "pandaria",
+    "version": "5.5.4.71089",
+    "build_id": 71089,
+    "build_config": "1565bb08be2b1a8c181f7d471b3653fb",
+    "cdn_config": "bc770ae1ebe031a20b2866af12988469",
+    "disk_bytes": {
+      "frFR": 81696103717,
+      "enUS": 81701547407,
+      "esES": 81681146343,
+      "deDE": 81707341970
+    }
+  },
+  {
+    "edition": "draenor",
+    "version": "6.2.4.21742",
+    "build_id": 21742,
+    "build_config": "451679f16b266632976beb8d5c922d9f",
+    "cdn_config": "eee453d9035886d03a1308de041de88c",
+    "unavailable": true
+  },
+  {
+    "edition": "legion",
+    "version": "7.3.5.26972",
+    "build_id": 26972,
+    "build_config": "3b0517b51edbe0b96f6ac5ea7eaaed38",
+    "cdn_config": "da4896ce91922122bc0a2371ee114423",
+    "unavailable": true
+  },
+  {
+    "edition": "legion",
+    "version": "7.3.5.26124",
+    "build_id": 26124,
+    "build_config": "3ef5c6be011f86827ccd3da2048732c3",
+    "cdn_config": "74f7ebe453e840066c40c054b880922e",
+    "unavailable": true
+  },
+  {
+    "edition": "bfa",
+    "version": "8.3.7.35662",
+    "build_id": 35662,
+    "build_config": "1328495d77b6e431601bfd916c1a1ab8",
+    "cdn_config": "675b08548f5f33339ea13d9aa5e0c84d",
+    "unavailable": true
+  },
+  {
+    "edition": "shadowlands",
+    "version": "9.2.7.45745",
+    "build_id": 45745,
+    "build_config": "43b2762b8e4a57c4771a5cf9a1d99661",
+    "cdn_config": "8be9cf988078dd923677d222be5dfe38",
+    "unavailable": true
+  },
+  {
+    "edition": "dragonflight",
+    "version": "10.2.7.55664",
+    "build_id": 55664,
+    "build_config": "379ba71ea4d3c1b6173534226589af85",
+    "cdn_config": "90948ba6c2446aa2af3fbb41b5a7134a",
+    "unavailable": true
+  },
+  {
+    "edition": "the-war-within",
+    "version": "11.2.7.65299",
+    "build_id": 65299,
+    "build_config": "68cc240fcca6ab408601e2b3f9279abb",
+    "cdn_config": "b3ea000d5d26fa6615af24a01e181e5f",
+    "unavailable": true
+  },
+  {
+    "edition": "midnight",
+    "version": "12.1.5.70961",
+    "build_id": 70961,
+    "build_config": "505802ef9c3ac9cfbaea9006ce9e464c",
+    "cdn_config": "4831465d4b6a7db3302338ab0f1ac231",
+    "disk_bytes": {
+      "frFR": 133429533120,
+      "enUS": 133468797116,
+      "esES": 133490884360,
+      "deDE": 133597541887
+    }
+  },
+  {
+    "edition": "midnight",
+    "version": "12.1.5.70783",
+    "build_id": 70783,
+    "build_config": "bc493ecb2898766c0f8947a99b4b3d65",
+    "cdn_config": "483baa37d48c06ae7d14c83a591c469e",
+    "disk_bytes": {
+      "frFR": 133429145627,
+      "enUS": 133468409715,
+      "esES": 133490496917,
+      "deDE": 133597154362
+    }
+  },
+  {
+    "edition": "midnight",
+    "version": "12.1.0.69933",
+    "build_id": 69933,
+    "build_config": "dcfc90fffd79ba00406ae46f5f657592",
+    "cdn_config": "a9035bfebbe53afc0f656dd89f22df69",
+    "disk_bytes": {
+      "frFR": 132841785248,
+      "enUS": 132881391424,
+      "esES": 132902969715,
+      "deDE": 133008613464
+    }
+  },
+  {
+    "edition": "midnight",
+    "version": "12.0.7.68974",
+    "build_id": 68974,
+    "build_config": "96db6554c1ba271b52390175d50589f3",
+    "cdn_config": "1354dece3c5f48240c3fe3dccb32a361",
+    "disk_bytes": {
+      "frFR": 130316219148,
+      "enUS": 130351240774,
+      "esES": 130373122235,
+      "deDE": 130479802193
+    }
+  }
+]

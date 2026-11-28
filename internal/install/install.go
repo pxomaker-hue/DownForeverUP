@@ -23,6 +23,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -64,7 +65,16 @@ type Options struct {
 	// CDN client's hosts). A mirror used only for the install is left out this way.
 	GameHosts []string
 
-	Log func(format string, args ...any)
+	SkipBundledAddons bool // install and verify only the Blizzard client
+	FixedBuild        bool // only resume or repair the same completed build and manifest selection
+	Log               func(format string, args ...any)
+	Progress          func(Progress)
+}
+
+// Progress counts verified or downloaded objects in the current phase.
+type Progress struct {
+	Phase       string
+	Done, Total int
 }
 
 // Report counts what happened. Bad and Missing are only non-zero after a Verify run or a failed install.
@@ -101,6 +111,8 @@ type run struct {
 	prev        *State          // the install already in the folder, if any (to detect an update and prune)
 	dataKeep    []tact.Key      // every stored key this install wants (for pruning the rest on an update)
 	clientFiles map[string]bool // relative paths of the client files this install is responsible for
+	phase       Progress
+	nextUpdate  int
 }
 
 // owns records a client file (config, index, loose file, .build.info, .flavor.info) this install is responsible
@@ -121,6 +133,9 @@ func (r *run) owns(abs string) {
 
 // Run installs (or with Verify, checks) the pinned build in opts.Dir.
 func Run(ctx context.Context, opts Options) (*Report, error) {
+	if opts.FixedBuild && opts.Adopt {
+		return nil, errors.New("a fixed-build install cannot adopt an existing client")
+	}
 	if opts.Jobs < 1 {
 		opts.Jobs = 8
 	}
@@ -171,6 +186,11 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		if err := checkInstallTarget(opts.Dir, opts.Pin); err != nil {
 			return nil, err
 		}
+		if opts.FixedBuild {
+			if err := checkFixedBuild(opts); err != nil {
+				return nil, err
+			}
+		}
 	}
 	if opts.ReuseFrom != "" {
 		if opts.Verify {
@@ -216,19 +236,39 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 				}
 			}
 		}
-		if opts.Pin.Version == pin.Default().Version || opts.Pin.Version == pin.Retail().Version {
+		if !opts.SkipBundledAddons && (opts.Pin.Version == pin.Default().Version || opts.Pin.Version == pin.Retail().Version) {
 			if err := addons.Install(opts.Dir, opts.Pin); err != nil {
 				return nil, err
 			}
 		}
 		err = os.Remove(pending)
 	}
-	if opts.Verify && err == nil {
+	if opts.Verify && !opts.SkipBundledAddons && err == nil {
 		if e := addons.Verify(opts.Dir, opts.Pin); e != nil {
 			return rep, e
 		}
 	}
 	return rep, err
+}
+
+func checkFixedBuild(opts Options) error {
+	state, err := ReadState(opts.Dir)
+	if err == nil {
+		p, stored := opts.Pin, state.Pin
+		if stored.Version != p.Version || stored.BuildConfig != p.BuildConfig || stored.CDNConfig != p.CDNConfig ||
+			!slices.Equal(state.Tags, opts.Tags) {
+			return fmt.Errorf("%s : le dossier contient une autre version ou une autre langue du jeu", opts.Dir)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if _, err := os.Lstat(filepath.Join(opts.Dir, ".everlake", "adopted.json")); !errors.Is(err, os.ErrNotExist) {
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("%s : choisis un dossier distinct de cette installation existante", opts.Dir)
+	}
+	return nil
 }
 
 func (r *run) do(ctx context.Context) (*Report, error) {
@@ -386,6 +426,9 @@ func (r *run) do(ctx context.Context) (*Report, error) {
 	}
 	if opts.Verify {
 		r.checkBuildInfo()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	r.rep.BytesDownloaded = r.downloaded.Load()
 	sort.Strings(r.rep.Bad)
@@ -803,6 +846,7 @@ func (r *run) looseFiles(ctx context.Context, idx []namedIndex, inst *tact.Insta
 	}
 	locate(idx, want)
 	r.rep.LooseFiles = len(jobs)
+	r.startProgress("loose", len(jobs))
 	r.Log("install manifest: %d of %d loose files match %s", len(jobs), len(inst.Entries), strings.Join(r.Tags, " "))
 	return r.parallel(ctx, len(jobs), func(ctx context.Context, i int) error {
 		j := jobs[i]
@@ -899,6 +943,7 @@ func (r *run) dataFiles(ctx context.Context, idx []namedIndex, dl *tact.Download
 	locate(idx, want)
 	r.dataKeep = order
 	r.rep.DataFiles = len(order)
+	r.startProgress("data", len(order))
 	r.Log("download manifest: %d of %d stored files match %s (plus the build's own files)",
 		len(order)-nsys, len(dl.Entries), strings.Join(r.Tags, " "))
 
@@ -1134,9 +1179,24 @@ func (r *run) save(p string, data []byte, mode os.FileMode) error {
 // real name.
 func writeFile(p string, data []byte, mode os.FileMode) error { return casc.WriteFile(p, data, mode) }
 
+func (r *run) startProgress(phase string, total int) {
+	if r.Progress != nil {
+		r.phase = Progress{Phase: phase, Total: total}
+		r.nextUpdate = max(1, total/200)
+		r.Progress(r.phase)
+	}
+}
+
 func (r *run) count(n *int) {
 	r.mu.Lock()
 	*n++
+	if r.Progress != nil && r.phase.Total > 0 {
+		r.phase.Done++
+		if r.phase.Done >= r.nextUpdate || r.phase.Done == r.phase.Total {
+			r.Progress(r.phase)
+			r.nextUpdate = r.phase.Done + max(1, r.phase.Total/200)
+		}
+	}
 	r.mu.Unlock()
 }
 
@@ -1189,8 +1249,9 @@ func (r *run) parallel(ctx context.Context, n int, fn func(context.Context, int)
 
 // progress logs the download rate every 10 seconds until stopped.
 func (r *run) progress() func() {
-	done := make(chan struct{})
+	done, stopped := make(chan struct{}), make(chan struct{})
 	go func() {
+		defer close(stopped)
 		t := time.NewTicker(10 * time.Second)
 		defer t.Stop()
 		var last int64
@@ -1215,7 +1276,7 @@ func (r *run) progress() func() {
 			}
 		}
 	}()
-	return func() { close(done) }
+	return func() { close(done); <-stopped }
 }
 
 // State is what .everlake/install.json records after a complete install, so verify can check the same selection.

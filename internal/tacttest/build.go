@@ -25,6 +25,13 @@ type Build struct {
 // NewBuild makes the build and starts its CDN (closed when the test ends).
 func NewBuild(t testing.TB) *Build {
 	t.Helper()
+	return NewBuildForProduct(t, pin.Pin{Product: "wowf", Region: "us", Version: "1.60.1.1", BuildID: 1,
+		CDNPath: "tpr/test", GameFolder: "_forever_", Flavor: "wowf"})
+}
+
+// NewBuildForProduct labels the fake CDN build with the requested product and version.
+func NewBuildForProduct(t testing.TB, p pin.Pin) *Build {
+	t.Helper()
 	f := &Build{CDN: NewCDN(), Data: map[string]tact.Key{}}
 	t.Cleanup(f.CDN.Close)
 	f.MacBinary = append([]byte{0xca, 0xfe, 0xba, 0xbe}, bytes.Repeat([]byte("mac game "), 500)...)
@@ -49,6 +56,12 @@ func NewBuild(t testing.TB) *Build {
 		{Name: "OSX", Type: tact.TagPlatform, Entries: []int{0, 2}},
 		{Name: "Windows", Type: tact.TagPlatform, Entries: []int{1, 2}},
 		{Name: "enUS", Type: tact.TagLocale, Entries: []int{0, 1, 2}},
+		{Name: "frFR", Type: tact.TagLocale, Entries: []int{0, 1, 2}},
+		{Name: "esES", Type: tact.TagLocale, Entries: []int{0, 1, 2}},
+		{Name: "deDE", Type: tact.TagLocale, Entries: []int{0, 1, 2}},
+		{Name: "x86_64", Type: tact.TagArchitecture, Entries: []int{0, 1, 2}},
+		{Name: "US", Type: tact.TagRegion, Entries: []int{0, 1, 2}},
+		{Name: "EU", Type: tact.TagRegion, Entries: []int{0, 1, 2}},
 	}
 	macC, _ := store(f.MacBinary)
 	exeC, _ := store(f.Exe)
@@ -68,6 +81,12 @@ func NewBuild(t testing.TB) *Build {
 		{Name: "OSX", Type: tact.TagPlatform, Entries: []int{0, 1}},
 		{Name: "Windows", Type: tact.TagPlatform, Entries: []int{1, 2}},
 		{Name: "enUS", Type: tact.TagLocale, Entries: []int{0, 1, 2}},
+		{Name: "frFR", Type: tact.TagLocale, Entries: []int{0, 1}},
+		{Name: "esES", Type: tact.TagLocale, Entries: []int{1, 2}},
+		{Name: "deDE", Type: tact.TagLocale, Entries: []int{1}},
+		{Name: "x86_64", Type: tact.TagArchitecture, Entries: []int{0, 1, 2}},
+		{Name: "US", Type: tact.TagRegion, Entries: []int{0, 1, 2}},
+		{Name: "EU", Type: tact.TagRegion, Entries: []int{0, 1, 2}},
 	}, dl)
 	instC, instE := store(install)
 	dlC, dlE := store(download)
@@ -89,14 +108,13 @@ func NewBuild(t testing.TB) *Build {
 	cdnKey := tact.KeyOf(cdnCfg)
 	f.CDN.Put("config", cdnKey, "", cdnCfg)
 	build := []byte(fmt.Sprintf("# Build Configuration\nroot = %s\ninstall = %s %s\ndownload = %s %s\n"+
-		"encoding = %s %s\nvfs-root = %s %s\nvfs-1 = %s %s\nbuild-name = TEST-1\nbuild-uid = wowf\n",
-		rootC, instC, instE, dlC, dlE, tact.KeyOf(encContent), encE, vfsC, vfsE, vfsC, vfsE))
+		"encoding = %s %s\nvfs-root = %s %s\nvfs-1 = %s %s\nbuild-name = TEST-1\nbuild-uid = %s\n",
+		rootC, instC, instE, dlC, dlE, tact.KeyOf(encContent), encE, vfsC, vfsE, vfsC, vfsE, p.Product))
 	buildKey := tact.KeyOf(build)
 	f.CDN.Put("config", buildKey, "", build)
 
-	f.Pin = pin.Pin{Product: "wowf", Region: "us", Version: "1.60.1.1", BuildID: 1, BuildConfig: buildKey.String(),
-		CDNConfig: cdnKey.String(), CDNPath: "tpr/test", GameFolder: "_forever_",
-		Flavor: "wowf"}
+	p.BuildConfig, p.CDNConfig = buildKey.String(), cdnKey.String()
+	f.Pin = p
 	if err := f.Pin.Check(); err != nil {
 		t.Fatal(err)
 	}

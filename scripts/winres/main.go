@@ -22,16 +22,19 @@ var sizes = []int{16, 20, 24, 32, 40, 48, 64, 256}
 func main() {
 	version := flag.String("version", "dev", "the release name, e.g. v0.1.0-alpha.9")
 	name := flag.String("name", "everlake-launcher.exe", "the .exe's file name, for its version information")
+	product := flag.String("product", "Everlake Launcher", "the product name shown in Windows")
+	internalName := flag.String("internal-name", "everlake-launcher", "the internal name shown in version information")
 	icon := flag.String("icon", "assets/icon-windows.png", "the icon, a square PNG of at least 256 px")
 	out := flag.String("out", "cmd/everlake-launcher/rsrc_windows_amd64.syso", "the .syso to write")
+	systemDPI := flag.Bool("system-dpi", false, "use system DPI awareness in the manifest")
 	flag.Parse()
-	if err := run(*version, *name, *icon, *out); err != nil {
+	if err := run(*version, *name, *product, *internalName, *icon, *out, *systemDPI); err != nil {
 		fmt.Fprintln(os.Stderr, "winres:", err)
 		os.Exit(1)
 	}
 }
 
-func run(version, name, iconPath, out string) error {
+func run(version, name, product, internalName, iconPath, out string, systemDPI bool) error {
 	f, err := os.Open(iconPath)
 	if err != nil {
 		return err
@@ -50,12 +53,13 @@ func run(version, name, iconPath, out string) error {
 	}
 	data, err := winres.Build(winres.Info{
 		Version:          version,
-		ProductName:      "Everlake Launcher",
-		FileDescription:  "Everlake Launcher",
+		ProductName:      product,
+		FileDescription:  product,
 		CompanyName:      "buildthehomelab",
 		LegalCopyright:   "buildthehomelab, GPL-2.0",
-		InternalName:     "everlake-launcher",
+		InternalName:     internalName,
 		OriginalFilename: name,
+		SystemDPIAware:   systemDPI,
 	}, icons)
 	if err != nil {
 		return err
