@@ -10,11 +10,16 @@ import (
 )
 
 var (
-	textSubtitle   = localize.Text{"Installez la version dont vous avez besoin", "Install the version you need", "Instala la versión que necesitas", "Installiere die Version, die du brauchst"}
-	textHelpButton = localize.Text{"?  &Aide", "?  &Help", "?  A&yuda", "?  &Hilfe"}
-	textHelpTitle  = localize.Text{"Guide d’installation", "Installation guide", "Guía de instalación", "Installationshilfe"}
-	textHelpClose  = localize.Text{"Fermer", "Close", "Cerrar", "Schließen"}
-	textHelpGuide  = localize.Text{
+	textSubtitle       = localize.Text{"Installez la version dont vous avez besoin", "Install the version you need", "Instala la versión que necesitas", "Installiere die Version, die du brauchst"}
+	textHelpButton     = localize.Text{"?  &Aide", "?  &Help", "?  A&yuda", "?  &Hilfe"}
+	textHelpTitle      = localize.Text{"Guide d’installation", "Installation guide", "Guía de instalación", "Installationshilfe"}
+	textHelpClose      = localize.Text{"Fermer", "Close", "Cerrar", "Schließen"}
+	textLicensesButton = localize.Text{"&Licences", "&Licenses", "&Licencias", "&Lizenzen"}
+	textLicensesTitle  = localize.Text{"Licences", "Licenses", "Licencias", "Lizenzen"}
+	textLicensesExport = localize.Text{"&Exporter en texte…", "&Export as text…", "&Exportar texto…", "Als Text &speichern…"}
+	textLicensesSave   = localize.Text{"Enregistrer les licences", "Save licenses", "Guardar las licencias", "Lizenzen speichern"}
+	textLicensesError  = localize.Text{"Impossible d’enregistrer les licences : %v", "Could not save the licenses: %v", "No se pudieron guardar las licencias: %v", "Die Lizenzen konnten nicht gespeichert werden: %v"}
+	textHelpGuide      = localize.Text{
 		`1. Préparez Battle.net. Désactivez les mises à jour automatiques de WoW, ou fermez Battle.net avant de commencer.
 
 2. Choisissez l’onglet de l’édition du jeu, puis le build demandé.

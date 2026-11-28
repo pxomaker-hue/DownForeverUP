@@ -228,6 +228,15 @@ func (ui *window) comboCaption(id uintptr, index int) string {
 	return ""
 }
 
+func (ui *window) paintWindowButton(hwnd, dc uintptr, area rectangle) {
+	id, _, _ := getControlID.Call(hwnd)
+	enabled, _, _ := isWindowEnabled.Call(hwnd)
+	const bmGetState, pushed = 0x00F2, 0x0004
+	const wmQueryUIState, hideAccel = 0x0129, 0x0002
+	ui.paintButton(drawItem{id: uint32(id), window: hwnd, dc: dc, area: area}, enabled != 0,
+		send(hwnd, bmGetState, 0, 0)&pushed != 0, hasFocus(hwnd), send(hwnd, wmQueryUIState, 0, 0)&hideAccel != 0)
+}
+
 func (ui *window) paintButton(item drawItem, active, pressed, focused, hideAccelerator bool) {
 	ink, surface, rim, background := toneText, toneButton, toneOutline, toneBackground
 	font, caption := ui.fonts[fontButton], textOf(item.window)

@@ -1,12 +1,14 @@
 # DownForeverUP!
 
-DownForeverUP! est un installateur portable et indépendant pour Windows x64. Il permet de télécharger un build précis de World of Warcraft® depuis les CDN publics de Blizzard et de l’installer dans son propre dossier. Le ZIP contient l’utilitaire et ses licences. Les fichiers du jeu sont téléchargés au moment de l’installation.
+DownForeverUP! est un installateur portable et indépendant pour Windows x64. Il permet de télécharger un build précis de World of Warcraft® depuis les CDN publics de Blizzard et de l’installer dans son propre dossier. L’exécutable contient l’utilitaire et ses licences. Les fichiers du jeu sont téléchargés au moment de l’installation.
 
 **[Télécharger DownForeverUP! pour Windows x64](https://github.com/pxomaker-hue/DownForeverUP/releases/latest)**
 
-1. Télécharge `DownForeverUP-windows-x64.zip` et décompresse-le.
-2. Lance `DownForeverUP!.exe`. Choisis l’édition, le build, la langue du jeu et un dossier de destination.
+1. Télécharge et lance `DownForeverUP-windows-x64.exe`.
+2. Choisis l’édition, le build, la langue du jeu et un dossier de destination.
 3. Clique sur **Installer**. À la fin, le journal indique le sous-dossier du client installé.
+
+Pour consulter ou exporter les textes de licence, ouvre **Aide → Licences**.
 
 - Catalogue intégré par édition, avec prise en charge d’un catalogue personnalisé.
 - Réutilisation facultative des fichiers d’une installation existante, lue en lecture seule.
@@ -85,11 +87,10 @@ deux hashs est disponible sur le CDN et que le client complet obtenu démarre av
 .\scripts\package-wowd.ps1
 ```
 
-Le script compile l’application et crée `dist/DownForeverUP-windows-x64.zip` et `dist/SHA256SUMS.txt`.
-Le ZIP contient l’exécutable portable, la licence GPL-2.0 et la licence OFL 1.1 de Roboto.
+Le script compile l’application et prépare `dist/DownForeverUP-windows-x64.exe` et `dist/SHA256SUMS.txt`.
 Pour utiliser l’exécutable déjà compilé, ajoute `-UseExistingBuild`.
 
-Le ZIP et `SHA256SUMS.txt` sont joints à la release GitHub. Le code source correspondant est disponible dans l’archive
+La release GitHub fournit l’EXE et `SHA256SUMS.txt`. Le code source correspondant est disponible dans l’archive
 **Source code** du même tag.
 
 ## Licence et attribution

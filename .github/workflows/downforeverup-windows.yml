@@ -25,5 +25,5 @@ jobs:
           name: DownForeverUP-windows-x64
           if-no-files-found: error
           path: |
-            dist/DownForeverUP-windows-x64.zip
+            dist/DownForeverUP-windows-x64.exe
             dist/SHA256SUMS.txt

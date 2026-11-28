@@ -118,12 +118,7 @@ func (ui *window) renderFormControl(dc, control uintptr, origin point, ownerButt
 	setViewportOrigin.Call(dc, uintptr(at.x-origin.x), uintptr(at.y-origin.y), 0)
 	intersectClipRect.Call(dc, 0, 0, uintptr(area.right), uintptr(area.bottom))
 	if ownerButton {
-		id, _, _ := getControlID.Call(control)
-		enabled, _, _ := isWindowEnabled.Call(control)
-		const bmGetState, pushed = 0x00F2, 0x0004
-		const wmQueryUIState, hideAccel = 0x0129, 0x0002
-		ui.paintButton(drawItem{id: uint32(id), window: control, area: area, dc: dc}, enabled != 0,
-			send(control, bmGetState, 0, 0)&pushed != 0, hasFocus(control), send(control, wmQueryUIState, 0, 0)&hideAccel != 0)
+		ui.paintWindowButton(control, dc, area)
 		return
 	}
 	const printClient = 0x04 | 0x08 // PRF_CLIENT | PRF_ERASEBKGND

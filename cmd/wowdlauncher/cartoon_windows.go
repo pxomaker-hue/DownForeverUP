@@ -25,6 +25,7 @@ const (
 	lookEditionTabs
 	lookDiskEstimate
 	lookOwnerButton
+	lookGuideButton
 )
 
 var nativePainter = syscall.NewCallback(paintNativeControl)
@@ -118,6 +119,9 @@ func paintNativeControl(hwnd uintptr, msg uint32, wParam, lParam, subclassID, da
 		}
 	}
 	result, _, _ := defSubclass.Call(hwnd, uintptr(msg), wParam, lParam)
+	if nativeLook(data) == lookGuideButton && (msg == 0x00F3 || msg == 0x0128) { // BM_SETSTATE / WM_UPDATEUISTATE
+		invalidate.Call(hwnd, 0, 0)
+	}
 	switch msg {
 	case wmSetFocus, wmKillFocus, wmEnable, wmSetFont, wmSetText, cbSetCurSel, cbShowDropDown, bmSetCheck, pbmSetPos:
 		invalidate.Call(hwnd, 0, 0)
@@ -129,6 +133,12 @@ func (ui *window) paintControl(hwnd, dc uintptr, look nativeLook) {
 	var area rectangle
 	getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&area)))
 	if dc == 0 || area.right <= 0 || area.bottom <= 0 {
+		return
+	}
+	if look == lookGuideButton {
+		paintBuffered(dc, area, func(buffer uintptr, bounds rectangle) {
+			ui.paintWindowButton(hwnd, buffer, bounds)
+		})
 		return
 	}
 	if look == lookEditionTabs {

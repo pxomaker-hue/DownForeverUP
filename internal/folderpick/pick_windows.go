@@ -34,6 +34,8 @@ type guid struct {
 var (
 	clsidFileOpenDialog = guid{0xDC1C5A9C, 0xE88A, 0x4DDE, [8]byte{0xA5, 0xA1, 0x60, 0xF8, 0x2A, 0x20, 0xAE, 0xF7}}
 	iidIFileOpenDialog  = guid{0xD57C7288, 0xD4AD, 0x4768, [8]byte{0xBE, 0x02, 0x9D, 0x96, 0x95, 0x32, 0xD9, 0x60}}
+	clsidFileSaveDialog = guid{0xC0B4E2F3, 0xBA21, 0x4773, [8]byte{0x8D, 0xBA, 0x33, 0x5E, 0xC9, 0x46, 0xEB, 0x8B}}
+	iidIFileSaveDialog  = guid{0x84BCCD23, 0x5FDE, 0x4CDB, [8]byte{0xAE, 0xA4, 0xAF, 0x64, 0xB8, 0x3D, 0x78, 0xAB}}
 	iidIShellItem       = guid{0x43826D1E, 0xE718, 0x42EE, [8]byte{0xBC, 0x55, 0xA1, 0xE2, 0x61, 0xC3, 0x7B, 0xFE}}
 )
 
@@ -43,6 +45,8 @@ const (
 	rpcEChangedMode         = 0x80010106
 	errorCancelled          = 0x800704C7 // HRESULT_FROM_WIN32(ERROR_CANCELLED)
 
+	fosOverwritePrompt = 0x2
+	fosNoChangeDir     = 0x8
 	fosPickFolders     = 0x20
 	fosForceFileSystem = 0x40
 	fosPathMustExist   = 0x800
@@ -54,8 +58,10 @@ const (
 	vtSetOptions     = 9
 	vtGetOptions     = 10
 	vtSetFolder      = 12
+	vtSetFileName    = 15
 	vtSetTitle       = 17
 	vtGetResult      = 20
+	vtSetDefaultExt  = 22
 	vtGetDisplayName = 5 // IShellItem
 )
 
@@ -72,6 +78,25 @@ func call(obj unsafe.Pointer, n int, args ...uintptr) uintptr {
 func failed(hr uintptr) bool { return int32(hr) < 0 }
 
 func pick(title, start string) (string, error) {
+	// The launcher's window was in front when its button was pressed: the dialog sits over it, modal to it. A
+	// browser's window (the page outside the app window) belongs to another process and isn't made the owner.
+	owner, _, _ := procGetForegroundWindow.Call()
+	if owner != 0 {
+		var pid uint32
+		procGetWindowThreadProcessId.Call(owner, uintptr(unsafe.Pointer(&pid)))
+		if int(pid) != os.Getpid() {
+			owner = 0
+		}
+	}
+	return choosePath(owner, title, start, "", &clsidFileOpenDialog, &iidIFileOpenDialog, fosPickFolders)
+}
+
+// SaveTextPath opens the native Save dialog. The caller writes to the chosen path.
+func SaveTextPath(owner uintptr, title, fileName string) (string, error) {
+	return choosePath(owner, title, "", fileName, &clsidFileSaveDialog, &iidIFileSaveDialog, fosOverwritePrompt|fosNoChangeDir)
+}
+
+func choosePath(owner uintptr, title, start, fileName string, class, iface *guid, options uint32) (string, error) {
 	// COM wants the dialog on a thread of its own apartment; the Go scheduler mustn't move this goroutine.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -84,8 +109,8 @@ func pick(title, start string) (string, error) {
 	}
 
 	var dlg unsafe.Pointer
-	hr, _, _ = procCoCreateInstance.Call(uintptr(unsafe.Pointer(&clsidFileOpenDialog)), 0, clsctxInprocServer,
-		uintptr(unsafe.Pointer(&iidIFileOpenDialog)), uintptr(unsafe.Pointer(&dlg)))
+	hr, _, _ = procCoCreateInstance.Call(uintptr(unsafe.Pointer(class)), 0, clsctxInprocServer,
+		uintptr(unsafe.Pointer(iface)), uintptr(unsafe.Pointer(&dlg)))
 	if failed(hr) || dlg == nil {
 		return "", fmt.Errorf("%w: CoCreateInstance %#x", ErrUnavailable, hr)
 	}
@@ -93,9 +118,18 @@ func pick(title, start string) (string, error) {
 
 	var opts uint32
 	call(dlg, vtGetOptions, uintptr(unsafe.Pointer(&opts)))
-	call(dlg, vtSetOptions, uintptr(opts|fosPickFolders|fosForceFileSystem|fosPathMustExist))
+	call(dlg, vtSetOptions, uintptr(opts|options|fosForceFileSystem|fosPathMustExist))
 	if t, err := syscall.UTF16PtrFromString(title); err == nil {
 		call(dlg, vtSetTitle, uintptr(unsafe.Pointer(t)))
+	}
+	if fileName != "" {
+		name, err := syscall.UTF16PtrFromString(fileName)
+		if err != nil {
+			return "", err
+		}
+		extension, _ := syscall.UTF16PtrFromString("txt")
+		call(dlg, vtSetFileName, uintptr(unsafe.Pointer(name)))
+		call(dlg, vtSetDefaultExt, uintptr(unsafe.Pointer(extension)))
 	}
 	if start != "" {
 		if p, err := syscall.UTF16PtrFromString(start); err == nil {
@@ -109,31 +143,21 @@ func pick(title, start string) (string, error) {
 		}
 	}
 
-	// The launcher's window was in front when its button was pressed: the dialog sits over it, modal to it. A
-	// browser's window (the page outside the app window) belongs to another process and isn't made the owner.
-	owner, _, _ := procGetForegroundWindow.Call()
-	if owner != 0 {
-		var pid uint32
-		procGetWindowThreadProcessId.Call(owner, uintptr(unsafe.Pointer(&pid)))
-		if int(pid) != os.Getpid() {
-			owner = 0
-		}
-	}
 	hr = call(dlg, vtShow, owner)
 	if uint32(hr) == errorCancelled {
 		return "", ErrCancelled
 	}
 	if failed(hr) {
-		return "", fmt.Errorf("folder dialog: %#x", hr)
+		return "", fmt.Errorf("file dialog: %#x", hr)
 	}
 	var item unsafe.Pointer
 	if hr := call(dlg, vtGetResult, uintptr(unsafe.Pointer(&item))); failed(hr) || item == nil {
-		return "", fmt.Errorf("folder dialog result: %#x", hr)
+		return "", fmt.Errorf("file dialog result: %#x", hr)
 	}
 	defer call(item, vtRelease)
 	var name *uint16
 	if hr := call(item, vtGetDisplayName, sigdnFileSysPath, uintptr(unsafe.Pointer(&name))); failed(hr) || name == nil {
-		return "", fmt.Errorf("folder dialog path: %#x", hr)
+		return "", fmt.Errorf("file dialog path: %#x", hr)
 	}
 	defer procCoTaskMemFree.Call(uintptr(unsafe.Pointer(name)))
 	return utf16PtrToString(name), nil
